@@ -1,7 +1,6 @@
 import { MongoSessionStore } from "./mongo-session-store.js";
 import { stateDir, stateFile, sqliteStateFile } from "./paths.js";
 import { FileSessionStore } from "./session-store.js";
-import { SqliteSessionStore } from "./sqlite-session-store.js";
 
 function resolveFileStorePath(raw, fallbackFile) {
   if (!raw || raw === "file") {
@@ -83,6 +82,7 @@ export function resolveStoreConfig(env = process.env) {
 export async function createSessionStore({ stateFile: filePath, env = process.env } = {}) {
   if (filePath) {
     if (filePath.endsWith(".sqlite") || filePath.endsWith(".db")) {
+      const { SqliteSessionStore } = await import("./sqlite-session-store.js");
       const store = new SqliteSessionStore(filePath);
       await store.connect();
       return store;
@@ -97,6 +97,7 @@ export async function createSessionStore({ stateFile: filePath, env = process.en
     return store;
   }
   if (config.type === "sqlite") {
+    const { SqliteSessionStore } = await import("./sqlite-session-store.js");
     const store = new SqliteSessionStore(config.file);
     await store.connect();
     return store;
@@ -107,7 +108,7 @@ export async function createSessionStore({ stateFile: filePath, env = process.en
 export function describeStoreConfig(env = process.env) {
   const config = resolveStoreConfig(env);
   if (config.type === "mongo") {
-    return { backend: "mongo", dbName: config.dbName };
+    return { backend: "mongodb", dbName: config.dbName, collection: "sessions" };
   }
   if (config.type === "sqlite") {
     return { backend: "sqlite", file: config.file };
